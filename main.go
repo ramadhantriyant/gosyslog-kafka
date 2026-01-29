@@ -11,7 +11,6 @@ import (
 	"syscall"
 
 	"git.ramadhantriyant.id/ramadhantriyant/go-kafkaconsumer/consumer"
-	"github.com/IBM/sarama"
 )
 
 func main() {
@@ -28,12 +27,9 @@ func main() {
 
 	brokers := strings.Split(kafkaBrokers, ",")
 
-	config := sarama.NewConfig()
-	config.Version = sarama.V4_1_0_0
-	config.Consumer.Offsets.Initial = sarama.OffsetOldest
-	config.Consumer.Return.Errors = true
+	config := consumer.NewConfig()
 
-	consumerGroup, err := sarama.NewConsumerGroup(brokers, kafkaGroupID, config)
+	consumerGroup, err := consumer.NewConsumerGroup(brokers, kafkaGroupID, config)
 	if err != nil {
 		log.Fatal(err)
 	}
