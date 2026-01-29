@@ -1,21 +1,17 @@
 package consumer
 
-import "github.com/IBM/sarama"
+import "github.com/twmb/franz-go/pkg/kgo"
 
-func NewConfig() *sarama.Config {
-	config := sarama.NewConfig()
-	config.Version = sarama.V4_1_0_0
-	config.Consumer.Offsets.Initial = sarama.OffsetOldest
-	config.Consumer.Return.Errors = true
-
-	return config
-}
-
-func NewConsumerGroup(brokers []string, kafkaGroupID string, config *sarama.Config) (sarama.ConsumerGroup, error) {
-	consumerGroup, err := sarama.NewConsumerGroup(brokers, kafkaGroupID, config)
+func NewClient(brokers []string, groupID string, topic string) (*kgo.Client, error) {
+	client, err := kgo.NewClient(
+		kgo.SeedBrokers(brokers...),
+		kgo.ConsumerGroup(groupID),
+		kgo.ConsumeTopics(topic),
+		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
+	)
 	if err != nil {
 		return nil, err
 	}
 
-	return consumerGroup, nil
+	return client, nil
 }

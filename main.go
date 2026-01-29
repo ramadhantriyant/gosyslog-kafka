@@ -27,13 +27,11 @@ func main() {
 
 	brokers := strings.Split(kafkaBrokers, ",")
 
-	config := consumer.NewConfig()
-
-	consumerGroup, err := consumer.NewConsumerGroup(brokers, kafkaGroupID, config)
+	client, err := consumer.NewClient(brokers, kafkaGroupID, kafkaTopic)
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer consumerGroup.Close()
+	defer client.Close()
 
 	c := consumer.NewConsumer()
 
@@ -41,28 +39,12 @@ func main() {
 	wg := &sync.WaitGroup{}
 
 	wg.Go(func() {
-		for {
-			if err := consumerGroup.Consume(ctx, []string{kafkaTopic}, c); err != nil {
-				log.Fatal(err)
-			}
-
-			if ctx.Err() != nil {
-				return
-			}
-
-			c.ReceiveReady()
-		}
+		c.Run(ctx, client)
 	})
 
 	log.Println("Waiting for consumer to be ready...")
 	<-c.SendReady()
 	log.Println("Consumer is ready")
-
-	go func() {
-		for err := range consumerGroup.Errors() {
-			log.Printf("Consumer error: %v", err)
-		}
-	}()
 
 	sigterm := make(chan os.Signal, 1)
 	signal.Notify(sigterm, syscall.SIGINT, syscall.SIGTERM)
